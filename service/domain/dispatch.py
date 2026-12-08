@@ -3,15 +3,20 @@ from hashlib import blake2s
 import json
 from ..codec import encode, payload_hash
 from ..errors import ServiceError
-from . import editions, events, live_sources
+from . import editions, events, live_sources, review
 
 
 def configure(db):
     db.execute('''CREATE TABLE IF NOT EXISTS dispatch_receipt(
         seq INTEGER PRIMARY KEY, receipt TEXT NOT NULL UNIQUE, scope TEXT NOT NULL,
-        segment TEXT NOT NULL, epoch INTEGER NOT NULL REFERENCES transition(epoch),
+        segment TEXT NOT NULL, station TEXT, epoch INTEGER NOT NULL REFERENCES transition(epoch),
         at INTEGER NOT NULL, item TEXT, request_hash TEXT NOT NULL, result TEXT NOT NULL
     )''')
+    columns = {row['name'] for row in db.execute('PRAGMA table_info(dispatch_receipt)')}
+    if 'station' not in columns:
+        db.execute('ALTER TABLE dispatch_receipt ADD COLUMN station TEXT')
+    db.execute('CREATE INDEX IF NOT EXISTS receipts_by_station '
+               'ON dispatch_receipt(scope,station,segment,epoch,at)')
     db.execute('''CREATE TABLE IF NOT EXISTS traffic_lease(
         subject TEXT NOT NULL, family TEXT NOT NULL, scope TEXT NOT NULL,
         started INTEGER NOT NULL, expiry INTEGER NOT NULL,
@@ -31,17 +36,45 @@ def evaluate(db, request, active, policy):
     history = events.current(db, request['scope'], active['epoch'], request['at'])
     digest = blake2s(f"{active['edition']}:{policy.assignment_key(request)}".encode(), digest_size=8).digest()
     bucket = int.from_bytes(digest, 'big') % 10_000
-    ranked = policy.select(active, request['input'], candidate_status, history, bucket)
+    confirmed = confirmed_conclusions(db, request, active)
+    ranked = policy.select(active, request['input'], candidate_status, history, bucket, confirmed)
     return {'edition': active['edition'], 'epoch': active['epoch'], 'bucket': bucket,
             'selected': ranked[0]['key'] if ranked else None, 'results': ranked,
             'sources': {key: {k: v for k, v in state.items() if k != 'values'}
                         for key, state in candidate_status.items()}}
 
 
+def confirmed_conclusions(db, request, active):
+    """Confirmed per-language verdicts that live decisions must keep honoring."""
+    verdicts = review.for_epoch(db, request['scope'], request['input']['segment'], active['epoch'])
+    wanted = matching_candidate(active, request['input'])
+    return {wanted: verdicts[wanted]} if wanted in verdicts else {}
+
+
 def parse(data, policy):
     return {'receipt': editions.identifier(data['receipt'], 'receipt'),
             'scope': editions.identifier(data['scope'], 'scope'), 'at': editions.integer(data['at'], 'at'),
             'input': policy.context(data)}
+
+
+def matching_candidate(active, ask):
+    """The candidate layout the policy would offer this terminal, if any."""
+    cfg = active['settings']
+    if cfg['holdout_bp'] >= 10_000:
+        return None
+    qualifying = [key for key, item in active['entries'].items()
+                  if key != active['baseline'] and policy_supports(item, ask)]
+    if not qualifying:
+        return None
+    digest = blake2s(f"{active['edition']}:{ask['group']}:{ask['subject']}".encode(), digest_size=8).digest()
+    bucket = int.from_bytes(digest, 'big') % 10_000
+    return qualifying[(bucket - cfg['holdout_bp']) % len(qualifying)]
+
+
+def policy_supports(item, ask):
+    return (ask['segment'] in item['locales'] and ask['version'] >= item['min_version'] and
+            ask['choices'] <= item['columns'] * 3 and (not ask['rtl'] or item['right_to_left']) and
+            (not ask['accessible'] or item['accessible']))
 
 
 def lease(db, request, assignment, current, policy):
@@ -75,13 +108,14 @@ def run(db, data, policy):
             raise ServiceError(409, 'receipt_invalidated', 'Live decision changed since this receipt was issued')
         return {**output, 'reused': True}
     lease(db, request, output, active, policy)
-    db.execute('''INSERT INTO dispatch_receipt(receipt,scope,segment,epoch,at,item,request_hash,result)
-        VALUES(?,?,?,?,?,?,?,?)''', (receipt, request['scope'], policy.segment(request['input']), active['epoch'],
+    db.execute('''INSERT INTO dispatch_receipt(receipt,scope,segment,station,epoch,at,item,request_hash,result)
+        VALUES(?,?,?,?,?,?,?,?,?)''', (receipt, request['scope'], policy.segment(request['input']),
+                                    request['input']['subject'], active['epoch'],
                                     request['at'], output['selected'], signature, encode(output)))
     return {**output, 'reused': False}
 
 
-def review(db, data):
+def receipt_view(db, data):
     identifier = editions.identifier(data['receipt'], 'receipt')
     row = db.execute('SELECT * FROM dispatch_receipt WHERE receipt=?', (identifier,)).fetchone()
     if row is None:

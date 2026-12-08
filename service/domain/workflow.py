@@ -1,5 +1,5 @@
 """Wire the operator's actions to publication, input, and exposure transactions."""
-from . import dispatch, editions, events, live_sources, strategy
+from . import dispatch, editions, events, live_sources, review, strategy
 
 
 def configure(db):
@@ -7,6 +7,7 @@ def configure(db):
     live_sources.configure(db)
     dispatch.configure(db)
     events.configure(db)
+    review.configure(db)
 
 
 def publish(db, data):
@@ -39,7 +40,9 @@ ACTIONS = {
     'source-readiness': lambda db, data: live_sources.readiness(db, data, editions.active(db)),
     'observe-scope': source_view,
     'decision-preview': lambda db, data: strategy.preview(data),
-    'read-decision-receipt': dispatch.review,
+    'review-language-layout': lambda db, data: review.run(db, data, strategy),
+    'read-locale-review': review.read,
+    'read-decision-receipt': dispatch.receipt_view,
     'compare-receipt-inputs': dispatch.changes_since_receipt,
     'read-feedback-timeline': events.timeline,
     'read-feedback-summary': lambda db, data: events.summary(db, data, strategy),

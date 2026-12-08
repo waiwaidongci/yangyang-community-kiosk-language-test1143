@@ -40,18 +40,21 @@ def attribute(db, data, policy):
 
 
 def current(db, scope, epoch, at):
-    rows = db.execute('''SELECT r.item,r.segment,o.label,count(*) AS visits
+    rows = db.execute('''SELECT r.item,r.segment,r.station,o.label,count(*) AS visits
         FROM dispatch_receipt r LEFT JOIN outcome o ON r.receipt=o.receipt AND o.received<=?
         WHERE r.scope=? AND r.epoch=? AND r.at<=? AND r.item IS NOT NULL
-        GROUP BY r.item,r.segment,o.label''', (at, scope, epoch, at))
+        GROUP BY r.item,r.segment,r.station,o.label''', (at, scope, epoch, at))
     counts = {}
     for row in rows:
-        item = counts.setdefault(row['item'], {'all': {}, 'segments': {}})
+        item = counts.setdefault(row['item'], {'all': {}, 'segments': {}, 'stations': {}})
         key = row['label'] or 'pending'
         overall = item['all']
-        segment = item['segments'].setdefault(row['segment'], {})
         overall[key] = overall.get(key, 0) + row['visits']
-        segment[key] = row['visits']
+        segment = item['segments'].setdefault(row['segment'], {})
+        segment[key] = segment.get(key, 0) + row['visits']
+        station = item['stations'].setdefault(row['station'] or 'unknown', {})
+        station_segment = station.setdefault(row['segment'], {})
+        station_segment[key] = station_segment.get(key, 0) + row['visits']
     return counts
 
 

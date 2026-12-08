@@ -39,6 +39,10 @@ class Storage:
         db.row_factory = sqlite3.Row
         try:
             db.execute("PRAGMA foreign_keys=ON")
+            # WAL commits stay atomic; NORMAL only trades the power-loss
+            # durability of the most recent transactions for a bounded commit
+            # latency when many terminals review at the same time.
+            db.execute("PRAGMA synchronous=NORMAL")
             yield db
         finally:
             db.close()

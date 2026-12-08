@@ -13,3 +13,9 @@ POST 请求使用 application/json 和固定 Content-Length，最多 256 KiB。�
 
 只有明确声明可重放的动作才使用 Idempotency-Key。业务读取始终重新读取状态或权限。
 审计接口只返回动作、时间和输入摘要。
+
+`review-language-layout` 与 `read-locale-review` 属于可重读的业务动作：复核输入
+`scope`、`locale`、`at`；可选 `epoch`、`candidate`、`min_sample`、`review`、
+`since`。复核结果固定包含 `stations`、`boot_menus`、`loopback_evidence`、
+`conclusion` 与 `conclusion_detail`。结果一经确认不会被迟到补录改写，重试返回
+`reused: true`。

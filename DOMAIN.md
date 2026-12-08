@@ -6,7 +6,7 @@
 
 同一个终端和互斥家族稳定分桶，兼容候选在处理桶内按下标选择。处理回执按终端和家族获取 300 秒租约。处理组出现不可读反馈即时停止，回跳在达到最少成熟样本且占比达到三分之一时回到常规列表。
 
-`stage-kiosk-language-layouts` 接收源清单并隔离坏行。`launch-language-layout` 发布候选；`bind-kiosk-renderer` 注册来源；`ingest-locale-smoke-result` 保存按时间排序的上游快照。`assign-language-menu` 会按活跃版本和当前来源生成排序及线上回执。`record-kiosk-outcome` 将结果写回到原曝光。导出样本保留待报告、超过窗口未报告和已标注的区别。受信采集端提交同一时间基准的秒值。`decision-preview` 可供运营核对候选输入，再决定是否进入实际流量。
+`stage-kiosk-language-layouts` 接收源清单并隔离坏行。`launch-language-layout` 发布候选；`bind-kiosk-renderer` 注册来源；`ingest-locale-smoke-result` 保存按时间排序的上游快照。`assign-language-menu` 会按活跃版本和当前来源生成排序及线上回执。`record-kiosk-outcome` 将结果写回到原曝光。`review-language-layout` 按语言复核候选布局，输出各站点回跳证据、各站开机菜单与结论；`read-locale-review` 读取已确认的同一份结论。导出样本保留待报告、超过窗口未报告和已标注的区别。受信采集端提交同一时间基准的秒值。`decision-preview` 可供运营核对候选输入，再决定是否进入实际流量。
 
 ## 边界与退化
 
@@ -14,6 +14,7 @@
 - 不支持从右向左显示的候选不可进入阿拉伯语处理组。
 - 探针不能给出加载延迟时回退常规菜单。
 - 同语言布局出现一次不可读回报即可熔断。
+- 按语言复核的结论在发布代际内唯一且不可改写；迟到补录的普通反馈不回写结论，重试不新增第二份结论。不可读回报仍在入账时立即停投。
 - 坏帧占用来源序号，查线上现状时不沿用旧有效帧。
 - 迟到或相同序号内容冲突的帧不会回滚在线来源。
 - 切版使用发布代际做比较交换。回滚产生新代际，历史回执按原代际保存。

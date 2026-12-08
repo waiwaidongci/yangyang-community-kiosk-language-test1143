@@ -79,7 +79,8 @@ def preview(data):
     if baseline not in candidates:
         raise ValueError('baseline must identify a candidate')
     config = {'settings': settings(data), 'baseline': baseline, 'entries': candidates}
-    order = select(config, context_values, observation_states, {}, integer(data.get('bucket', 0), 'bucket', 0, 9999))
+    order = select(config, context_values, observation_states, {}, integer(data.get('bucket', 0), 'bucket', 0, 9999),
+                  {})
     return {'results': order, 'missing': sorted(set(candidates) - {item['key'] for item in order}),
             'states': {key: frame['state'] for key, frame in observation_states.items()}}
 
@@ -138,7 +139,7 @@ def guard(counts, policy):
     return None
 
 
-def select(active, ask, sources, history, bucket):
+def select(active, ask, sources, history, bucket, confirmed=None):
     cfg, control, fallback = active['settings'], active['baseline'], 'holdout_control'
     if bucket >= cfg['holdout_bp']:
         qualifying = [key for key, item in active['entries'].items() if key != control and supports(item, ask)]
@@ -146,8 +147,20 @@ def select(active, ask, sources, history, bucket):
             candidate = qualifying[(bucket - cfg['holdout_bp']) % len(qualifying)]
             frame = sources[candidate]
             observation = frame['values']
-            counts = history.get(candidate, {}).get('segments', {}).get(ask['segment'], {})
-            failure = guard(counts, cfg)
+            item_history = history.get(candidate, {})
+            locale_counts = item_history.get('segments', {}).get(ask['segment'], {})
+            verdict = (confirmed or {}).get(candidate)
+            if verdict:
+                # A confirmed conclusion is immutable for this publication
+                # epoch: later ordinary feedback cannot change it, so the raw
+                # loopback counts are no longer consulted.  Unreadable reports
+                # still stop delivery at once, for the whole language.
+                if locale_counts.get('screen_unreadable'):
+                    failure = 'unreadable_screen'
+                else:
+                    failure = confirmed_failure(verdict, ask)
+            else:
+                failure = guard(locale_counts, cfg)
             if failure:
                 fallback = failure
             elif (frame['state'] == 'fresh' and observation['loaded'] and observation['latency'] is not None and
@@ -158,3 +171,30 @@ def select(active, ask, sources, history, bucket):
     layout = active['entries'][control]
     return ([choice(control, 0.0, fallback, locale=ask['segment'])]
             if supports(layout, ask) and sources[control]['state'] != 'disabled' else [])
+
+
+def confirmed_failure(verdict, ask):
+    """Apply a confirmed per-language conclusion until the epoch changes.
+
+    A loopback verdict only keeps the language on its normal layout where the
+    review found the problem; a review that stopped a single station only
+    returns that terminal to the normal layout.  A confirmed "continue" keeps
+    the candidate despite later ordinary feedback, because the conclusion is
+    immutable for this publication epoch.  An unreadable report is handled
+    before this function and is never overridable.
+    """
+    decision = verdict.get('conclusion') or verdict.get('decision')
+    if decision == 'continue':
+        return None
+    if decision not in ('stop_locale', 'stop_station'):
+        return None
+    detail = verdict.get('conclusion_detail') or verdict.get('final_conclusion') or {}
+    stopped = detail.get('stop_stations') or []
+    if not stopped:
+        if decision == 'stop_station':
+            stopped = [ask['subject']]
+        else:
+            stopped = detail.get('exposed_stations') or [ask['subject']]
+    if ask['subject'] in stopped:
+        return 'navigation_loop'
+    return None
