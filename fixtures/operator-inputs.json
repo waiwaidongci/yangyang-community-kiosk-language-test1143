@@ -1,0 +1,78 @@
+{
+  "edition": {
+    "name": "first-publication",
+    "baseline": "list-layout",
+    "ttl": 60,
+    "budget": 200,
+    "min_sample": 1,
+    "scope_floor": 1,
+    "holdout_bp": 0,
+    "entries": [
+      {
+        "key": "list-layout",
+        "label": "list-layout operations unit",
+        "locales": [
+          "ar",
+          "fr"
+        ],
+        "columns": 3,
+        "min_version": 1,
+        "right_to_left": true,
+        "accessible": true
+      },
+      {
+        "key": "grid-layout",
+        "label": "grid-layout operations unit",
+        "locales": [
+          "ar",
+          "fr"
+        ],
+        "columns": 4,
+        "min_version": 2,
+        "right_to_left": true,
+        "accessible": true
+      },
+      {
+        "key": "dirty-source"
+      }
+    ]
+  },
+  "observations": [
+    {
+      "scope": "appointments",
+      "key": "list-layout",
+      "generation": 1,
+      "sequence": 1,
+      "schema": 1,
+      "at": 100,
+      "payload": {
+        "glyphs_ready": true
+      }
+    },
+    {
+      "scope": "appointments",
+      "key": "grid-layout",
+      "generation": 1,
+      "sequence": 1,
+      "schema": 2,
+      "at": 100,
+      "payload": {
+        "text_ready": true,
+        "ready_ms": 100,
+        "rtl_verified": true
+      }
+    }
+  ],
+  "request": {
+    "scope": "appointments",
+    "at": 110,
+    "receipt": "first-result",
+    "locale": "ar",
+    "station": "kiosk-07",
+    "exclusive_family": "entry-languages",
+    "version": 2,
+    "languages_visible": 6,
+    "rtl": true,
+    "accessible": true
+  }
+}

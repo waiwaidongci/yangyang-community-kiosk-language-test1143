@@ -1,0 +1,147 @@
+@base = http://127.0.0.1:19812
+
+GET {{base}}/health
+
+###
+
+GET {{base}}/v1/actions
+
+###
+
+# 1. Expected HTTP 200
+POST {{base}}/v1/actions/stage-kiosk-language-layouts
+Content-Type: application/json
+
+{
+  "name": "first-publication",
+  "baseline": "list-layout",
+  "ttl": 60,
+  "budget": 200,
+  "min_sample": 1,
+  "scope_floor": 1,
+  "holdout_bp": 0,
+  "entries": [
+    {
+      "key": "list-layout",
+      "label": "list-layout operations unit",
+      "locales": [
+        "ar",
+        "fr"
+      ],
+      "columns": 3,
+      "min_version": 1,
+      "right_to_left": true,
+      "accessible": true
+    },
+    {
+      "key": "grid-layout",
+      "label": "grid-layout operations unit",
+      "locales": [
+        "ar",
+        "fr"
+      ],
+      "columns": 4,
+      "min_version": 2,
+      "right_to_left": true,
+      "accessible": true
+    },
+    {
+      "key": "dirty-source"
+    }
+  ]
+}
+
+###
+
+# 2. Expected HTTP 200
+POST {{base}}/v1/actions/launch-language-layout
+Content-Type: application/json
+
+{
+  "edition": 1,
+  "epoch": 0,
+  "at": 80
+}
+
+###
+
+# 3. Expected HTTP 200
+POST {{base}}/v1/actions/bind-kiosk-renderer
+Content-Type: application/json
+
+{
+  "scope": "appointments",
+  "key": "list-layout",
+  "expected_generation": 0,
+  "at": 90
+}
+
+###
+
+# 4. Expected HTTP 200
+POST {{base}}/v1/actions/ingest-locale-smoke-result
+Content-Type: application/json
+
+{
+  "scope": "appointments",
+  "key": "list-layout",
+  "generation": 1,
+  "sequence": 1,
+  "schema": 1,
+  "at": 100,
+  "payload": {
+    "glyphs_ready": true
+  }
+}
+
+###
+
+# 5. Expected HTTP 200
+POST {{base}}/v1/actions/bind-kiosk-renderer
+Content-Type: application/json
+
+{
+  "scope": "appointments",
+  "key": "grid-layout",
+  "expected_generation": 0,
+  "at": 90
+}
+
+###
+
+# 6. Expected HTTP 200
+POST {{base}}/v1/actions/ingest-locale-smoke-result
+Content-Type: application/json
+
+{
+  "scope": "appointments",
+  "key": "grid-layout",
+  "generation": 1,
+  "sequence": 1,
+  "schema": 2,
+  "at": 100,
+  "payload": {
+    "text_ready": true,
+    "ready_ms": 100,
+    "rtl_verified": true
+  }
+}
+
+###
+
+# 7. Expected HTTP 200
+POST {{base}}/v1/actions/assign-language-menu
+Content-Type: application/json
+
+{
+  "scope": "appointments",
+  "at": 110,
+  "receipt": "first-result",
+  "locale": "ar",
+  "station": "kiosk-07",
+  "exclusive_family": "entry-languages",
+  "version": 2,
+  "languages_visible": 6,
+  "rtl": true,
+  "accessible": true
+}

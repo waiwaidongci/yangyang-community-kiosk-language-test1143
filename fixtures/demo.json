@@ -1,0 +1,240 @@
+[
+  {
+    "action": "stage-kiosk-language-layouts",
+    "data": {
+      "name": "first-publication",
+      "baseline": "list-layout",
+      "ttl": 60,
+      "budget": 200,
+      "min_sample": 1,
+      "scope_floor": 1,
+      "holdout_bp": 0,
+      "entries": [
+        {
+          "key": "list-layout",
+          "label": "list-layout operations unit",
+          "locales": [
+            "ar",
+            "fr"
+          ],
+          "columns": 3,
+          "min_version": 1,
+          "right_to_left": true,
+          "accessible": true
+        },
+        {
+          "key": "grid-layout",
+          "label": "grid-layout operations unit",
+          "locales": [
+            "ar",
+            "fr"
+          ],
+          "columns": 4,
+          "min_version": 2,
+          "right_to_left": true,
+          "accessible": true
+        },
+        {
+          "key": "dirty-source"
+        }
+      ]
+    },
+    "expect": {
+      "edition": 1,
+      "accepted": 2
+    }
+  },
+  {
+    "action": "launch-language-layout",
+    "data": {
+      "edition": 1,
+      "epoch": 0,
+      "at": 80
+    },
+    "expect": {
+      "edition": 1,
+      "epoch": 1
+    }
+  },
+  {
+    "action": "bind-kiosk-renderer",
+    "data": {
+      "scope": "appointments",
+      "key": "list-layout",
+      "expected_generation": 0,
+      "at": 90
+    },
+    "expect": {
+      "generation": 1
+    }
+  },
+  {
+    "action": "ingest-locale-smoke-result",
+    "data": {
+      "scope": "appointments",
+      "key": "list-layout",
+      "generation": 1,
+      "sequence": 1,
+      "schema": 1,
+      "at": 100,
+      "payload": {
+        "glyphs_ready": true
+      }
+    },
+    "expect": {
+      "recorded": "usable"
+    }
+  },
+  {
+    "action": "bind-kiosk-renderer",
+    "data": {
+      "scope": "appointments",
+      "key": "grid-layout",
+      "expected_generation": 0,
+      "at": 90
+    },
+    "expect": {
+      "generation": 1
+    }
+  },
+  {
+    "action": "ingest-locale-smoke-result",
+    "data": {
+      "scope": "appointments",
+      "key": "grid-layout",
+      "generation": 1,
+      "sequence": 1,
+      "schema": 2,
+      "at": 100,
+      "payload": {
+        "text_ready": true,
+        "ready_ms": 100,
+        "rtl_verified": true
+      }
+    },
+    "expect": {
+      "recorded": "usable"
+    }
+  },
+  {
+    "action": "assign-language-menu",
+    "data": {
+      "scope": "appointments",
+      "at": 110,
+      "receipt": "first-result",
+      "locale": "ar",
+      "station": "kiosk-07",
+      "exclusive_family": "entry-languages",
+      "version": 2,
+      "languages_visible": 6,
+      "rtl": true,
+      "accessible": true
+    },
+    "expect": {
+      "selected": "grid-layout",
+      "epoch": 1
+    }
+  },
+  {
+    "action": "record-kiosk-outcome",
+    "data": {
+      "receipt": "first-result",
+      "event": "result-first",
+      "at": 112,
+      "received": 114,
+      "label": "screen_unreadable"
+    },
+    "expect": {
+      "recorded": true,
+      "item": "grid-layout"
+    }
+  },
+  {
+    "action": "read-feedback-summary",
+    "data": {
+      "scope": "appointments",
+      "epoch": 1,
+      "at": 115
+    }
+  },
+  {
+    "action": "assign-language-menu",
+    "data": {
+      "scope": "appointments",
+      "at": 116,
+      "receipt": "control-on-error",
+      "locale": "ar",
+      "station": "kiosk-07",
+      "exclusive_family": "entry-languages",
+      "version": 2,
+      "languages_visible": 6,
+      "rtl": true,
+      "accessible": true
+    },
+    "expect": {
+      "selected": "list-layout",
+      "epoch": 1
+    }
+  },
+  {
+    "action": "ingest-locale-smoke-result",
+    "data": {
+      "scope": "appointments",
+      "key": "grid-layout",
+      "generation": 1,
+      "sequence": 2,
+      "schema": 15,
+      "at": 120,
+      "payload": {
+        "text_ready": true,
+        "ready_ms": 100,
+        "rtl_verified": true
+      }
+    },
+    "expect": {
+      "recorded": "quarantined"
+    }
+  },
+  {
+    "action": "assign-language-menu",
+    "data": {
+      "scope": "appointments",
+      "at": 121,
+      "receipt": "degraded-result",
+      "locale": "ar",
+      "station": "kiosk-07",
+      "exclusive_family": "entry-languages",
+      "version": 2,
+      "languages_visible": 6,
+      "rtl": true,
+      "accessible": true
+    },
+    "expect": {
+      "selected": "list-layout"
+    }
+  },
+  {
+    "action": "bind-kiosk-renderer",
+    "data": {
+      "scope": "appointments",
+      "key": "grid-layout",
+      "expected_generation": 0,
+      "at": 122
+    },
+    "error": 409
+  },
+  {
+    "action": "read-decision-receipt",
+    "data": {
+      "receipt": "first-result"
+    }
+  },
+  {
+    "action": "sample-outcomes",
+    "data": {
+      "scope": "appointments",
+      "epoch": 1,
+      "at": 124
+    }
+  }
+]
